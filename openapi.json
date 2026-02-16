@@ -1,0 +1,278 @@
+
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "AdGenius AI API",
+    "version": "1.0.0",
+    "description": "API for AdGenius, an AI-powered platform for generating ad copy, images, and videos."
+  },
+  "servers": [
+    {
+      "url": "https://api.adgenius.ai/v1"
+    }
+  ],
+  "tags": [
+    { "name": "Authentication", "description": "User registration and login" },
+    { "name": "Users", "description": "User profile management" },
+    { "name": "Ad Generation", "description": "Creating and managing ad campaigns" },
+    { "name": "Templates", "description": "Managing ad templates" },
+    { "name": "Billing", "description": "Subscription and billing management" },
+    { "name": "Analytics", "description": "Tracking user events" },
+    { "name": "Export", "description": "Exporting campaign assets" }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register a new user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string", "format": "password" },
+                  "name": { "type": "string" }
+                },
+                "required": ["email", "password", "name"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "User created successfully" },
+          "400": { "description": "Invalid input" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Login a user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string", "format": "password" }
+                },
+                "required": ["email", "password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken": { "type": "string" },
+                    "refreshToken": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Get current user profile",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "User profile", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "401": { "description": "Unauthorized" }
+        }
+      },
+      "put": {
+        "tags": ["Users"],
+        "summary": "Update current user profile",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "User updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/campaigns": {
+      "post": {
+        "tags": ["Ad Generation"],
+        "summary": "Create a new ad generation request",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CampaignInput" } } }
+        },
+        "responses": {
+          "202": { "description": "Request accepted, processing started", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Campaign" } } } },
+          "402": { "description": "Payment Required / Usage limit reached" }
+        }
+      },
+       "get": {
+        "tags": ["Ad Generation"],
+        "summary": "List user's campaigns",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "A list of campaigns", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Campaign" } } } } }
+        }
+       }
+    },
+    "/campaigns/{campaignId}": {
+      "get": {
+        "tags": ["Ad Generation"],
+        "summary": "Get campaign status and results",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "campaignId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Campaign details", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Campaign" } } } },
+          "404": { "description": "Campaign not found" }
+        }
+      }
+    },
+    "/templates": {
+      "get": {
+        "tags": ["Templates"],
+        "summary": "List available ad templates",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "List of templates", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Template" } } } } }
+        }
+      }
+    },
+    "/billing/portal": {
+      "post": {
+        "tags": ["Billing"],
+        "summary": "Create a customer billing portal session",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Portal session URL", "content": { "application/json": { "schema": { "type": "object", "properties": { "url": { "type": "string", "format": "uri" } } } } } }
+        }
+      }
+    },
+    "/analytics/events": {
+      "post": {
+        "tags": ["Analytics"],
+        "summary": "Track a user event",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AnalyticsEvent" } } }
+        },
+        "responses": {
+          "202": { "description": "Event accepted" }
+        }
+      }
+    },
+    "/export": {
+      "post": {
+        "tags": ["Export"],
+        "summary": "Export campaign assets",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ExportRequest" } } }
+        },
+        "responses": {
+          "202": { "description": "Export job started", "content": { "application/json": { "schema": { "type": "object", "properties": { "jobId": { "type": "string" } } } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "email": { "type": "string", "format": "email" },
+          "name": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CampaignInput": {
+        "type": "object",
+        "properties": {
+          "brandName": { "type": "string" },
+          "targetAudience": { "type": "string" },
+          "objective": { "type": "string", "enum": ["awareness", "sales", "leads"] },
+          "offer": { "type": "string" },
+          "platform": { "type": "string", "enum": ["facebook", "instagram", "tiktok", "google"] },
+          "tone": { "type": "string", "enum": ["friendly", "professional", "humorous"] }
+        }
+      },
+      "Campaign": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "status": { "type": "string", "enum": ["processing", "completed", "failed"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "assets": { "type": "array", "items": { "$ref": "#/components/schemas/AdAsset" } }
+        }
+      },
+      "AdAsset": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "type": { "type": "string", "enum": ["text", "image", "video"] },
+          "content": { "type": "string", "description": "Can be text copy or a URL to a media file" }
+        }
+      },
+      "Template": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "platform": { "type": "string" },
+          "objective": { "type": "string" }
+        }
+      },
+      "AnalyticsEvent": {
+        "type": "object",
+        "properties": {
+          "eventName": { "type": "string" },
+          "metadata": { "type": "object" }
+        },
+        "required": ["eventName"]
+      },
+      "ExportRequest": {
+        "type": "object",
+        "properties": {
+          "campaignId": { "type": "string", "format": "uuid" },
+          "format": { "type": "string", "enum": ["zip", "pdf"] }
+        },
+        "required": ["campaignId", "format"]
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
